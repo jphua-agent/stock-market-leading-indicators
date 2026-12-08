@@ -1,0 +1,14 @@
+{
+  "generated_at_utc": "2026-12-08T11:32:16.218404+00:00",
+  "start_date_50y": "1976-12-31",
+  "end_date": "2026-12-31",
+  "latest_daily_sp500_date": "2026-12-07",
+  "latest_daily_sp500_close": 7222.54,
+  "latest_monthly_sp500": 7346.209999999999,
+  "num_months_50y": 601,
+  "latest_shiller_date": "2026-12-31",
+  "sources": {
+    "FRED": "https://fred.stlouisfed.org (public CSV endpoints, 20 series)",
+    "Robert Shiller": "https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/0d0587e6-7cac-4f90-aca1-314aab25f4ae/ie_data.xls?ver=1796408277969"
+  }
+}

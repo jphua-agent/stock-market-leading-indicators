@@ -1,0 +1,100 @@
+name: Monthly S&P 500 Forecast Update & GitHub Pages Deploy
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "README.md"
+  workflow_dispatch:
+  schedule:
+    # Runs at 23:00 UTC on days 28-31; the guard step below ensures execution
+    # strictly on the final calendar day of each month (Feb 28/29, Apr 30, Dec 31, etc.).
+    - cron: "0 23 28-31 * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-monthly-update"
+  cancel-in-progress: false
+
+jobs:
+  update-and-build:
+    runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.eom.outputs.run }}
+    steps:
+      - name: Check if end of month (for scheduled runs)
+        id: eom
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            TOMORROW_DAY=$(date -u -d tomorrow +%d)
+            if [ "$TOMORROW_DAY" != "01" ]; then
+              echo "Not the last day of the month (tomorrow is day $TOMORROW_DAY). Skipping."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.eom.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        if: steps.eom.outputs.run == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pipeline dependencies
+        if: steps.eom.outputs.run == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: pip install -r requirements.txt
+
+      - name: Refresh 50-year FRED & Shiller data, retrain models, and rebuild dashboard
+        if: steps.eom.outputs.run == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          python pipeline/fetch_data.py
+          python pipeline/forecast_models.py
+          python pipeline/build_dashboard.py --mode pages --output docs/index.html
+
+      - name: Commit updated monthly snapshot to main
+        if: steps.eom.outputs.run == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed/ docs/index.html docs/.nojekyll
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            MONTH_LABEL=$(date -u +"%Y-%m")
+            git commit -m "chore: monthly S&P 500 forecast refresh (${MONTH_LABEL}) [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Configure GitHub Pages
+        if: steps.eom.outputs.run == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        if: steps.eom.outputs.run == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "docs"
+
+  deploy:
+    needs: update-and-build
+    if: needs.update-and-build.outputs.should_deploy == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
