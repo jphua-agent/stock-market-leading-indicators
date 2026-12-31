@@ -1,10 +1,10 @@
 {
-  "generated_at_utc": "2026-12-08T11:50:15.929923+00:00",
+  "generated_at_utc": "2026-12-31T23:31:29.472488+00:00",
   "start_date_50y": "1976-12-31",
   "end_date": "2026-12-31",
-  "latest_daily_sp500_date": "2026-12-07",
-  "latest_daily_sp500_close": 7222.54,
-  "latest_monthly_sp500": 7346.209999999999,
+  "latest_daily_sp500_date": "2026-12-30",
+  "latest_daily_sp500_close": 7331.44,
+  "latest_monthly_sp500": 7253.780952380952,
   "num_months_50y": 601,
   "latest_shiller_date": "2026-12-31",
   "sources": {
